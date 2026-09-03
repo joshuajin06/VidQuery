@@ -10,6 +10,132 @@ modeTextBtn.addEventListener("click", showTextMode);
 
 const POLL_INTERVAL_MS = 2000;
 
+// --- chat with video ---
+chatSendBtn.addEventListener("click", handleChatSend);
+chatQuestionInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleChatSend();
+});
+
+let activeChatUrl = null; // the real URL backing the currently-shown chat session, or null
+let indexToken = 0;       // bumped per index attempt; lets stale polls detect they've been superseded
+
+const INDEX_STATUS_MESSAGES = {
+  fetching_transcript: "Fetching transcript...",
+  embedding: "Generating embeddings...",
+  indexing: "Indexing video...",
+}
+
+// SPEC — startIndexingFor(url)
+// - Resets the chat UI for a new video: resetChatThread(), disableChatInput(),
+//   hideChatIndexStatus(), showChatSection(), and sets activeChatUrl = url.
+// - Bumps indexToken and captures its own copy (const myToken = ++indexToken)
+//   so a slower, stale index attempt from a *previous* video can't clobber
+//   a newer one's UI state if it resolves later (pass myToken into
+//   pollUntilIndexed, which must check it before every DOM update).
+// - Calls startIndex(url) to get a job_id, then awaits
+//   pollUntilIndexed(jobId, myToken). Must catch its own errors internally
+//   -- this runs "fire and forget" from handleSubmit/loadExample, so an
+//   indexing failure must NOT interrupt or reject the summarize flow.
+async function startIndexingFor(url) {
+  resetChatThread();
+  disableChatInput();
+  hideChatIndexStatus();
+  showChatSection();
+  activeChatUrl = url;
+
+  const myToken = ++indexToken;
+  const jobId = await startIndex(url);
+
+  try {
+    const res = await pollUntilIndexed(jobId, myToken);
+  } 
+  catch(err) {
+    showError(err.message);
+  }
+}
+
+// SPEC — pollUntilIndexed(jobId, myToken)
+// - Same setInterval-wrapped-in-Promise shape as pollUntilDone() above,
+//   polling pollIndexJob(jobId) every POLL_INTERVAL_MS.
+// - Before applying ANY UI update on a tick, check `myToken === indexToken`;
+//   if it no longer matches, clearInterval and resolve without touching the
+//   DOM (a newer video's indexing has superseded this one).
+// - On each tick, map job.status to a showChatIndexing(...) message:
+//     "fetching_transcript" -> "Fetching transcript..."
+//     "embedding"           -> "Generating embeddings..."
+//     "indexing"            -> "Indexing video..."
+// - On "done": clearInterval, hideChatIndexStatus(), enableChatInput(), resolve.
+// - On "failed": clearInterval, hideChatIndexStatus(),
+//   showError(job.error || "Couldn't index this video for chat."),
+//   leave chat input disabled, resolve.
+async function pollUntilIndexed(jobId, myToken) {
+  return new Promise((resolve, reject) => {
+    let id = setInterval(async () => {
+      if (myToken !== indexToken) {
+        clearInterval(id);
+        resolve();
+        return;
+      }
+      try {
+        const job = await pollIndexJob(jobId);
+        if (job.status === "done") {
+          clearInterval(id);
+          enableChatInput();
+          hideChatIndexStatus();
+          resolve();
+        }
+        else if (job.status === "failed") {
+          clearInterval(id);
+          hideChatIndexStatus();
+          showError(job.error || "Couldn't index this video for chat");
+          resolve()
+        }
+        else {
+          showChatIndexing(INDEX_STATUS_MESSAGES[job.status]);
+        }
+      } catch(error) {
+        clearInterval(id);
+        reject(error);
+      }
+    }, POLL_INTERVAL_MS)
+  })
+}
+
+// SPEC — handleChatSend()
+// - Reads chatQuestionInput.value.trim(). If empty, showError(...) and return.
+// - If activeChatUrl is null or chatQuestionInput.disabled, showError(
+//   "This video isn't indexed for chat yet.") and return.
+// - clearError(). Disable chatSendBtn (not the whole input) while awaiting,
+//   so the question text stays visible/editable if the request fails.
+// - try { const { answer, citations } = await askQuestion(activeChatUrl,
+//   question); appendChatTurn(question, answer, citations, activeChatUrl);
+//   chatQuestionInput.value = ""; } catch (err) { showError(err.message); }
+//   finally { chatSendBtn.disabled = false; chatQuestionInput.focus(); }
+async function handleChatSend() {
+  if (activeChatUrl == null || chatQuestionInput.disabled) {
+    showError("This video isn't indexed for chat yet.");
+    return;
+  }
+  const question = chatQuestionInput.value.trim();
+  if (question === "") {
+    showError("No Question Provided");
+    return;
+  }
+  clearError();
+  chatSendBtn.disabled = true;
+
+  try {
+    const {answer, citations} = await askQuestion(activeChatUrl, question);
+    appendChatTurn(question, answer, citations, activeChatUrl);
+    chatQuestionInput.value = "";
+  }
+  catch(err) {
+    showError(err.message)
+  }
+  chatSendBtn.disabled = false;
+  chatQuestionInput.focus()
+}
+
 async function handleSubmit() {
   const url = urlInput.value.trim();
 
@@ -30,6 +156,7 @@ async function handleSubmit() {
 
   try {
     const jobId = await startSummarize(url);
+    startIndexingFor(url);
     await pollUntilDone(jobId);
   } catch (err) {
     showError(err.message);
@@ -45,6 +172,11 @@ async function handleTextSubmit() {
     showError("Please paste a transcript first.");
     return;
   }
+
+  // A manually pasted transcript has no URL to key the vector store by,
+  // so chat can't work for it -- hide any leftover chat session from a
+  // previously loaded URL/example so it doesn't point at the wrong video.
+  hideChatSection();
 
   clearError();
   showLoading();
@@ -111,6 +243,10 @@ function loadExample(example) {
   clearError();
   closeExamplesMenu();
   transcriptInput.focus();
+  // Examples carry a real sourceUrl even though they're loaded as pasted
+  // text, so chat can still work for them -- start indexing immediately,
+  // giving it maximum head start before the user even hits Summarize.
+  startIndexingFor(example.sourceUrl);
 }
 
 function renderExamplesMenu() {
