@@ -55,6 +55,27 @@
         <div id="summary-output" class="summary-box"></div>
       </div>
 
+      <div id="chat-section" class="chat-section hidden">
+        <h2>Ask about this video</h2>
+
+        <div id="chat-index-status" class="chat-index-status hidden">
+          <div class="spinner spinner-sm"></div>
+          <span id="chat-index-status-text">Indexing video for chat...</span>
+        </div>
+
+        <div id="chat-thread" class="chat-thread"></div>
+
+        <div class="input-group chat-input-group" id="chat-input-group">
+          <input
+            type="text"
+            id="chat-question-input"
+            placeholder="Ask a question about the video..."
+            disabled
+          />
+          <button id="chat-send-btn" disabled>Ask</button>
+        </div>
+      </div>
+
       <div id="loading" class="loading hidden">
         <div class="spinner"></div>
         <p id="show-progress">Fetching and summarizing...</p>

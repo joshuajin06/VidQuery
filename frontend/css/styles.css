@@ -306,6 +306,136 @@ button:disabled {
   to { transform: rotate(360deg); }
 }
 
+input[type="text"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-section {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid #1f1f1f;
+}
+
+.chat-section h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #ccc;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chat-index-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #888;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+}
+
+.spinner-sm {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  flex-shrink: 0;
+}
+
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-bubble {
+  border-radius: 8px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.chat-bubble-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: #262626;
+  border: 1px solid #3a3a3a;
+  color: #fff;
+  padding: 10px 16px;
+}
+
+.chat-bubble-answer {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  padding: 20px 24px;
+  color: #ddd;
+  white-space: pre-wrap;
+}
+
+.chat-sources {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.chat-sources-label {
+  display: block;
+  color: #777;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.chat-sources-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.citation-chip {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #1f1f1f;
+  border: 1px solid #333;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.citation-chip:hover {
+  border-color: #ff4444;
+}
+
+.citation-time {
+  color: #ff4444;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.citation-snippet {
+  color: #999;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-input-group {
+  margin-bottom: 0;
+}
+
 .hidden {
   display: none;
 }
