@@ -3,6 +3,11 @@ from dataclasses import asdict
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from openai import OpenAIError
 from youtube_transcript_api import CouldNotRetrieveTranscript
+from youtube_transcript_api._errors import (
+    RequestBlocked,
+    TranscriptsDisabled,
+    VideoUnavailable,
+)
 
 from models.schemas import (
     JobCreatedResponse,
@@ -36,6 +41,19 @@ def run_summarize_job(job_id: str, url: str) -> None:
         transcript = fetch_transcript(url)
     except ValueError as exc:
         update_job(job_id, status=JobStatus.FAILED, error=str(exc))
+        return
+    except RequestBlocked:
+        update_job(
+            job_id,
+            status=JobStatus.FAILED,
+            error="YouTube is blocking transcript requests from this server's IP address.",
+        )
+        return
+    except TranscriptsDisabled:
+        update_job(job_id, status=JobStatus.FAILED, error="Transcripts are disabled for this video.")
+        return
+    except VideoUnavailable:
+        update_job(job_id, status=JobStatus.FAILED, error="This video is unavailable.")
         return
     except CouldNotRetrieveTranscript:
         update_job(job_id, status=JobStatus.FAILED, error="Could Not Retrieve Transcript")

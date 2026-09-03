@@ -1,8 +1,21 @@
 from urllib.parse import parse_qs, urlparse
 
 from youtube_transcript_api import YouTubeTranscriptApi
+from youtube_transcript_api.proxies import WebshareProxyConfig
 
-ytt_api = YouTubeTranscriptApi()
+from core.config import WEBSHARE_PROXY_PASSWORD, WEBSHARE_PROXY_USERNAME
+
+# Without a proxy, YouTube blocks/rate-limits transcript requests from
+# datacenter IPs (e.g. Render) -- routing through Webshare works around
+# that. Falls back to no proxy (e.g. local dev) when credentials aren't set.
+proxy_config = None
+if WEBSHARE_PROXY_USERNAME and WEBSHARE_PROXY_PASSWORD:
+  proxy_config = WebshareProxyConfig(
+    proxy_username=WEBSHARE_PROXY_USERNAME,
+    proxy_password=WEBSHARE_PROXY_PASSWORD,
+  )
+
+ytt_api = YouTubeTranscriptApi(proxy_config=proxy_config)
 
 
 def extract_video_id(url):
