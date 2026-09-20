@@ -3,6 +3,7 @@ from services.jobs import JobStatus, update_job
 from services.transcript import extract_video_id, fetch_transcript_chunks
 from services.vector_store import delete_video_chunks, insert_chunks
 
+from requests.exceptions import RequestException
 from youtube_transcript_api import CouldNotRetrieveTranscript
 
 
@@ -20,6 +21,9 @@ def run_ingest_job(job_id, url):
     return
   except CouldNotRetrieveTranscript:
     update_job(job_id, status=JobStatus.FAILED, error="Could Not Retrieve Transcript")
+    return
+  except RequestException:
+    update_job(job_id, status=JobStatus.FAILED, error="Network error while fetching the transcript.")
     return
 
   update_job(job_id, status=JobStatus.EMBEDDING)

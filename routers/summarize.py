@@ -2,6 +2,7 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from openai import OpenAIError
+from requests.exceptions import RequestException
 from youtube_transcript_api import CouldNotRetrieveTranscript
 from youtube_transcript_api._errors import (
     RequestBlocked,
@@ -57,6 +58,9 @@ def run_summarize_job(job_id: str, url: str) -> None:
         return
     except CouldNotRetrieveTranscript:
         update_job(job_id, status=JobStatus.FAILED, error="Could Not Retrieve Transcript")
+        return
+    except RequestException:
+        update_job(job_id, status=JobStatus.FAILED, error="Network error while fetching the transcript.")
         return
 
     _summarize_and_finish(job_id, transcript)
