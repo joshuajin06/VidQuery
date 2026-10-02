@@ -6,6 +6,8 @@ from services.vector_store import delete_video_chunks, insert_chunks
 from requests.exceptions import RequestException
 from youtube_transcript_api import CouldNotRetrieveTranscript
 
+from psycopg import Error
+
 
 
 def run_ingest_job(job_id, url):
@@ -27,15 +29,23 @@ def run_ingest_job(job_id, url):
     return
 
   update_job(job_id, status=JobStatus.EMBEDDING)
-  embedded_txt = embed_texts([c["text"] for c in chunks])
+  try:
+    embedded_txt = embed_texts([c["text"] for c in chunks])
+  except RequestException:
+    update_job(job_id, status=JobStatus.FAILED, error="Failed to generate embeddings")
+    return
+
   for embedding, chunk in zip(embedded_txt, chunks):
     chunk["embedding"] = embedding
 
   update_job(job_id, status=JobStatus.INDEXING)
-  video_id = extract_video_id(url)
-  delete_video_chunks(video_id)
-  insert_chunks(video_id, chunks)
 
+  try:
+    video_id = extract_video_id(url)
+    delete_video_chunks(video_id)
+    insert_chunks(video_id, chunks)
+  except Error as exc:
+    update_job(job_id, status=JobStatus.FAILED, error="Failed to save video to database")
   update_job(job_id, status=JobStatus.DONE)
 
 
