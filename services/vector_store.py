@@ -62,7 +62,7 @@ def insert_chunks(video_id, chunks):
 def search(video_id, query_embedding, top_k=5):
   conn = get_connection()
   data = conn.execute(
-      "SELECT text, start_time, end_time, embedding <=> %s AS distance "
+      "SELECT text, start_time, end_time, embedding <=> %s::vector AS distance "
       "FROM transcript_chunks "
       "WHERE video_id = %s "
       "ORDER BY distance "

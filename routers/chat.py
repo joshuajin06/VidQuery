@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from requests.exceptions import RequestException
 
 from models.schemas import ChatResponse, QueryRequest
 from services.generation import answer_question
@@ -15,3 +16,5 @@ def chat(request: QueryRequest):
         return ChatResponse(answer=res, citations=data)
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc))
+    except RequestException as exc:
+        raise HTTPException(403, detail=str(exc))  
