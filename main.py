@@ -6,12 +6,16 @@ from routers.chat import router as chat_router
 from routers.ingest import router as ingest_router
 from routers.query import router as query_router
 from routers.summarize import router as summarize_router
+from services.embeddings import get_model
 from services.vector_store import init_schema
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
   init_schema()
+  # Load the embedding model at startup so the first /index or /chat request
+  # doesn't pay for it.
+  get_model()
   yield
 
 

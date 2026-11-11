@@ -31,8 +31,8 @@ def run_ingest_job(job_id, url):
   update_job(job_id, status=JobStatus.EMBEDDING)
   try:
     embedded_txt = embed_texts([c["text"] for c in chunks])
-  except RequestException:
-    update_job(job_id, status=JobStatus.FAILED, error="Failed to generate embeddings")
+  except Exception as exc:
+    update_job(job_id, status=JobStatus.FAILED, error=f"Failed to generate embeddings ({type(exc).__name__})")
     return
 
   for embedding, chunk in zip(embedded_txt, chunks):
