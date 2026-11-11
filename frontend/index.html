@@ -18,67 +18,75 @@
     </nav>
 
     <div class="container">
-      <h1>YouTube Summarizer</h1>
-      <p class="subtitle">Paste a YouTube URL, or paste a transcript directly, to get an AI-generated summary</p>
+      <div class="page-columns">
+        <div class="left-pane">
+          <h1>YouTube Summarizer</h1>
+          <p class="subtitle">Paste a YouTube URL, or paste a transcript directly, to get an AI-generated summary</p>
 
-      <div class="mode-toggle">
-        <button id="mode-url-btn" class="mode-btn active" type="button">Paste URL</button>
-        <button id="mode-text-btn" class="mode-btn" type="button">Paste transcript</button>
-      </div>
+          <div class="mode-toggle">
+            <button id="mode-url-btn" class="mode-btn active" type="button">Paste URL</button>
+            <button id="mode-text-btn" class="mode-btn" type="button">Paste transcript</button>
+          </div>
 
-      <div class="input-group" id="url-input-group">
-        <input
-          type="text"
-          id="url-input"
-          placeholder="https://www.youtube.com/watch?v=..."
-        />
-        <button id="submit-btn">Summarize</button>
-      </div>
-      <p class="hint">
-        Live fetching is blocked by YouTube's bot detection on most cloud hosts — it works
-        reliably when run locally. Try an example above, or paste a transcript directly.
-      </p>
+          <div class="input-group" id="url-input-group">
+            <input
+              type="text"
+              id="url-input"
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+            <button id="submit-btn">Summarize</button>
+          </div>
+          <p class="hint">
+            Live fetching is blocked by YouTube's bot detection on most cloud hosts — it works
+            reliably when run locally. Try an example above, or paste a transcript directly.
+          </p>
 
-      <div class="input-group textarea-group hidden" id="text-input-group">
-        <textarea
-          id="transcript-input"
-          placeholder="Paste a transcript here..."
-          rows="8"
-        ></textarea>
-        <button id="submit-text-btn">Summarize</button>
-      </div>
+          <div class="input-group textarea-group hidden" id="text-input-group">
+            <textarea
+              id="transcript-input"
+              placeholder="Paste a transcript here..."
+              rows="8"
+            ></textarea>
+            <button id="submit-text-btn">Summarize</button>
+          </div>
 
-      <div id="error-msg" class="error hidden"></div>
+          <div id="error-msg" class="error hidden"></div>
 
-      <div id="result-section" class="result-section hidden">
-        <h2>Summary</h2>
-        <div id="summary-output" class="summary-box"></div>
-      </div>
+          <div id="result-section" class="result-section hidden">
+            <h2>Summary</h2>
+            <div id="summary-output" class="summary-box"></div>
+          </div>
 
-      <div id="chat-section" class="chat-section hidden">
-        <h2>Ask about this video</h2>
-
-        <div id="chat-index-status" class="chat-index-status hidden">
-          <div class="spinner spinner-sm"></div>
-          <span id="chat-index-status-text">Indexing video for chat...</span>
+          <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p id="show-progress">Fetching and summarizing...</p>
+          </div>
         </div>
 
-        <div id="chat-thread" class="chat-thread"></div>
+        <div class="column-divider"></div>
 
-        <div class="input-group chat-input-group" id="chat-input-group">
-          <input
-            type="text"
-            id="chat-question-input"
-            placeholder="Ask a question about the video..."
-            disabled
-          />
-          <button id="chat-send-btn" disabled>Ask</button>
+        <div class="right-pane">
+          <div id="chat-section" class="chat-section hidden">
+            <h2>Ask about this video</h2>
+
+            <div id="chat-index-status" class="chat-index-status hidden">
+              <div class="spinner spinner-sm"></div>
+              <span id="chat-index-status-text">Indexing video for chat...</span>
+            </div>
+
+            <div id="chat-thread" class="chat-thread"></div>
+
+            <div class="input-group chat-input-group" id="chat-input-group">
+              <input
+                type="text"
+                id="chat-question-input"
+                placeholder="Ask a question about the video..."
+                disabled
+              />
+              <button id="chat-send-btn" disabled>Ask</button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div id="loading" class="loading hidden">
-        <div class="spinner"></div>
-        <p id="show-progress">Fetching and summarizing...</p>
       </div>
     </div>
 

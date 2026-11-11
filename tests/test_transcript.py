@@ -1,7 +1,18 @@
+import threading
+
 import pytest
 
 import services.transcript as transcript_service
 from services.transcript import extract_video_id, fetch_transcript, fetch_transcript_chunks
+
+
+@pytest.fixture(autouse=True)
+def empty_transcript_cache():
+    # Every test fakes ytt_api.fetch for the same video ID, so a transcript
+    # cached by one test would otherwise leak into the next.
+    transcript_service.clear_transcript_cache()
+    yield
+    transcript_service.clear_transcript_cache()
 
 
 class FakeSnippet:
@@ -169,3 +180,76 @@ def test_chunks_preserve_start_and_end_timestamps(monkeypatch):
 
     assert chunks[0]["start"] == 5.5
     assert chunks[0]["end"] == 11.0
+
+
+# --- fetch caching ---
+
+def test_summary_and_chunks_share_one_fetch(monkeypatch):
+    calls = []
+
+    def fake_fetch(video_id):
+        calls.append(video_id)
+        return [FakeTimedSnippet("hello", start=0, duration=10)]
+
+    monkeypatch.setattr(transcript_service.ytt_api, "fetch", fake_fetch)
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+    assert fetch_transcript(url) == "hello"
+    assert fetch_transcript_chunks(url) == [{"text": "hello", "start": 0, "end": 10}]
+    assert calls == ["dQw4w9WgXcQ"]
+
+
+def test_concurrent_requests_for_same_video_fetch_once(monkeypatch):
+    # Mirrors the frontend firing /summarize and /index at the same time:
+    # the second caller must wait for the in-flight fetch, not start its own.
+    calls = []
+    release = threading.Event()
+
+    def slow_fetch(video_id):
+        calls.append(video_id)
+        release.wait(timeout=5)
+        return [FakeSnippet("hello")]
+
+    monkeypatch.setattr(transcript_service.ytt_api, "fetch", slow_fetch)
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(fetch_transcript(url))) for _ in range(2)]
+    for t in threads:
+        t.start()
+    release.set()
+    for t in threads:
+        t.join()
+
+    assert calls == ["dQw4w9WgXcQ"]
+    assert results == ["hello", "hello"]
+
+
+def test_failed_fetch_is_not_cached(monkeypatch):
+    attempts = []
+
+    def flaky_fetch(video_id):
+        attempts.append(video_id)
+        if len(attempts) == 1:
+            raise RuntimeError("blocked")
+        return [FakeSnippet("hello")]
+
+    monkeypatch.setattr(transcript_service.ytt_api, "fetch", flaky_fetch)
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+    with pytest.raises(RuntimeError):
+        fetch_transcript(url)
+    assert fetch_transcript(url) == "hello"
+    assert len(attempts) == 2
+
+
+def test_cache_evicts_oldest_video(monkeypatch):
+    calls = []
+    monkeypatch.setattr(transcript_service, "CACHE_SIZE", 2)
+    monkeypatch.setattr(
+        transcript_service.ytt_api, "fetch", lambda video_id: calls.append(video_id) or [FakeSnippet(video_id)]
+    )
+
+    for vid in ["aaa", "bbb", "ccc", "aaa"]:
+        fetch_transcript(f"https://www.youtube.com/watch?v={vid}")
+
+    assert calls == ["aaa", "bbb", "ccc", "aaa"]  # "aaa" was evicted by "ccc"

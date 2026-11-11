@@ -1,3 +1,5 @@
+import threading
+from collections import OrderedDict
 from urllib.parse import parse_qs, urlparse
 
 from youtube_transcript_api import YouTubeTranscriptApi
@@ -18,6 +20,39 @@ if WEBSHARE_PROXY_USERNAME and WEBSHARE_PROXY_PASSWORD:
 ytt_api = YouTubeTranscriptApi(proxy_config=proxy_config)
 
 
+CACHE_SIZE = 32
+_cache = OrderedDict()
+_fetch_locks = {}
+_cache_lock = threading.Lock()
+
+
+def _fetch_snippets(video_id):
+  with _cache_lock:
+    fetch_lock = _fetch_locks.setdefault(video_id, threading.Lock())
+
+  with fetch_lock:
+    with _cache_lock:
+      if video_id in _cache:
+        _cache.move_to_end(video_id)
+        return _cache[video_id]
+
+    # Failures raise out of here uncached, so a later request retries.
+    snippets = list(ytt_api.fetch(video_id))
+
+    with _cache_lock:
+      _cache[video_id] = snippets
+      if len(_cache) > CACHE_SIZE:
+        evicted_id, _ = _cache.popitem(last=False)
+        _fetch_locks.pop(evicted_id, None)
+    return snippets
+
+
+def clear_transcript_cache():
+  with _cache_lock:
+    _cache.clear()
+    _fetch_locks.clear()
+
+
 def extract_video_id(url):
   params = parse_qs(urlparse(url).query)
   if "v" not in params:
@@ -27,13 +62,13 @@ def extract_video_id(url):
 
 def fetch_transcript(url):
   video_id = extract_video_id(url)
-  transcript = ytt_api.fetch(video_id)
+  transcript = _fetch_snippets(video_id)
   return " ".join(chunk.text for chunk in transcript)
 
 
 def fetch_transcript_chunks(url, window_seconds=45):
   video_id = extract_video_id(url)
-  transcript = ytt_api.fetch(video_id)
+  transcript = _fetch_snippets(video_id)
   snippets = []
   current_group = []
   snippet_time = 0

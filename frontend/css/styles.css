@@ -128,8 +128,41 @@ body {
 
 .container {
   width: 100%;
-  max-width: 680px;
+  max-width: 1280px;
   padding: 48px 32px;
+}
+
+.page-columns {
+  display: flex;
+  align-items: stretch;
+  gap: 40px;
+}
+
+.left-pane,
+.right-pane {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+
+.right-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.column-divider {
+  flex: 0 0 1px;
+  background: #2a2a2a;
+  align-self: stretch;
+}
+
+@media (max-width: 900px) {
+  .page-columns {
+    flex-direction: column;
+  }
+
+  .column-divider {
+    display: none;
+  }
 }
 
 .mode-toggle {
@@ -257,6 +290,7 @@ button:disabled {
 
 .result-section {
   margin-top: 32px;
+  min-width: 0;
 }
 
 .result-section h2 {
@@ -312,9 +346,23 @@ input[type="text"]:disabled {
 }
 
 .chat-section {
-  margin-top: 40px;
-  padding-top: 32px;
-  border-top: 1px solid #1f1f1f;
+  min-width: 0;
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  position: sticky;
+  top: 24px;
+}
+
+@media (max-width: 900px) {
+  .chat-section {
+    margin-top: 32px;
+    position: static;
+  }
 }
 
 .chat-section h2 {
@@ -347,6 +395,10 @@ input[type="text"]:disabled {
   flex-direction: column;
   gap: 16px;
   margin-bottom: 16px;
+  flex: 1;
+  min-height: 80px;
+  max-height: 70vh;
+  overflow-y: auto;
 }
 
 .chat-turn {
