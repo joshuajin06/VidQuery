@@ -105,17 +105,18 @@ async function pollUntilIndexed(jobId, myToken) {
 // - Reads chatQuestionInput.value.trim(). If empty, showError(...) and return.
 // - If activeChatUrl is null or chatQuestionInput.disabled, showError(
 //   "This video isn't indexed for chat yet.") and return.
-// - clearError(). Disable chatSendBtn (not the whole input) while awaiting,
-//   so the question text stays visible/editable if the request fails.
-// - try { const { answer, citations } = await askQuestion(activeChatUrl,
-//   question); appendChatTurn(question, answer, citations, activeChatUrl);
-//   chatQuestionInput.value = ""; } catch (err) { showError(err.message); }
-//   finally { chatSendBtn.disabled = false; chatQuestionInput.focus(); }
+// - clearError(). Show the question immediately (appendUserMessage, with a
+//   thinking indicator) and clear the input; disable chatSendBtn while
+//   awaiting.
+// - On success, appendAnswer(turn, answer, citations, activeChatUrl).
+//   On failure, remove the turn, put the question back in the input so it
+//   can be retried, and showError(err.message).
 async function handleChatSend() {
   if (activeChatUrl == null || chatQuestionInput.disabled) {
     showError("This video isn't indexed for chat yet.");
     return;
   }
+  if (chatSendBtn.disabled) return;
   const question = chatQuestionInput.value.trim();
   if (question === "") {
     showError("No Question Provided");
@@ -123,13 +124,17 @@ async function handleChatSend() {
   }
   clearError();
   chatSendBtn.disabled = true;
+  chatQuestionInput.value = "";
+  const turn = appendUserMessage(question);
+  const chatUrl = activeChatUrl;
 
   try {
-    const {answer, citations} = await askQuestion(activeChatUrl, question);
-    appendChatTurn(question, answer, citations, activeChatUrl);
-    chatQuestionInput.value = "";
+    const {answer, citations} = await askQuestion(chatUrl, question);
+    appendAnswer(turn, answer, citations, chatUrl);
   }
   catch(err) {
+    removeTurn(turn);
+    chatQuestionInput.value = question;
     showError(err.message)
   }
   chatSendBtn.disabled = false;

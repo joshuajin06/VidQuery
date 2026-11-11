@@ -19,9 +19,16 @@ CHUNK_OVERLAP_CHARS = 500
 # raise this on a paid tier to cut latency.
 MAX_CONCURRENT_REQUESTS = 1
 
+FORMATTING_RULES = (
+  "Write in plain, conversational prose with short paragraphs. Use Markdown "
+  "sparingly: bold at most a few key terms, use a bulleted list only when "
+  "listing several parallel items, and never use tables or horizontal rules."
+)
+
 SINGLE_PASS_PROMPT = (
   "You summarize YouTube video transcripts. "
-  "Give a concise summary of the video's main points."
+  "Give a concise summary of the video's main points. "
+  + FORMATTING_RULES
 )
 MAP_PROMPT = (
   "You are summarizing one section of a longer video transcript. "
@@ -32,7 +39,8 @@ REDUCE_PROMPT = (
   "You are given sequential section summaries of a single video. "
   "Merge them into one coherent, concise summary of the whole video, "
   "in chronological order, without referring to the sections themselves. "
-  "Output only the summary itself, with no preamble."
+  "Output only the summary itself, with no preamble. "
+  + FORMATTING_RULES
 )
 
 
