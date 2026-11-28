@@ -29,8 +29,8 @@ def _summarize_and_finish(job_id: str, transcript: str) -> None:
     on_progress = lambda cur, total: update_job(job_id, status=JobStatus.SUMMARIZING_CHUNK, progress_current=cur, progress_total=total)
     try:
         summary = summarize_text(transcript, on_progress)
-    except OpenAIError:
-        update_job(job_id, status=JobStatus.FAILED, error="Open AI Error")
+    except OpenAIError as exc:
+        update_job(job_id, status=JobStatus.FAILED, error=f"{type(exc).__name__}: {exc}")
         return
 
     update_job(job_id, status=JobStatus.DONE, summary=summary)

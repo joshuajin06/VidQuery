@@ -32,9 +32,11 @@ def init_schema():
       f"embedding VECTOR({EMBEDDING_DIM}));"
   )
 
+  conn.execute("DROP INDEX IF EXISTS transcript_chunks_video_id_idx;")
+
   conn.execute(
-      "CREATE INDEX IF NOT EXISTS transcript_chunks_embedding_idx "
-      "ON transcript_chunks USING ivfflat (embedding vector_cosine_ops);"
+      "CREATE INDEX IF NOT EXISTS transcript_chunks_video_id_idx "
+      "ON transcript_chunks (video_id);"
   )
 
   conn.close()

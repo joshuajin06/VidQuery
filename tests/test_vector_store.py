@@ -90,7 +90,7 @@ def test_init_schema_creates_extension_table_and_index(fake_conn):
     init_schema()
 
     statements = [sql for sql, _params in fake_conn.executed]
-    assert len(statements) == 3
+    assert len(statements) == 4
 
     assert "CREATE EXTENSION IF NOT EXISTS vector" in statements[0]
 
@@ -111,9 +111,10 @@ def test_init_schema_creates_extension_table_and_index(fake_conn):
     assert "NULLend_time" not in table_sql
     assert "NULLembedding" not in table_sql
 
-    index_sql = statements[2]
-    assert "CREATE INDEX IF NOT EXISTS transcript_chunks_embedding_idx" in index_sql
-    assert "ON transcript_chunks USING ivfflat (embedding vector_cosine_ops)" in index_sql
+    index_sql = statements[3]
+    assert "CREATE INDEX IF NOT EXISTS transcript_chunks_video_id_idx" in index_sql
+    assert "ON transcript_chunks (video_id)" in index_sql
+    assert "ivfflat" not in index_sql
     assert "idxON" not in index_sql  # no missing space between clauses
 
 

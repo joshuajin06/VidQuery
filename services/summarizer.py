@@ -12,8 +12,8 @@ MODEL = "openai/gpt-oss-120b"
 # Transcripts up to this size are summarized in a single call; anything longer
 # goes through map-reduce so no part of the transcript is dropped. Sized so one
 # chunk (~4 chars/token) plus prompt and output fits Groq's 12k-TPM free tier.
-MAX_TRANSCRIPT_CHARS = 36_000
-CHUNK_CHARS = 36_000
+MAX_TRANSCRIPT_CHARS = 20_000
+CHUNK_CHARS = 20_000
 CHUNK_OVERLAP_CHARS = 500
 # Free-tier TPM makes parallel calls pointless (they'd just 429 and retry);
 # raise this on a paid tier to cut latency.
