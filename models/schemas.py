@@ -21,8 +21,8 @@ class IndexTextResponse(BaseModel):
 
 
 class QueryRequest(BaseModel):
-    url: str
-    doc_id: str
+    url: str | None = None
+    doc_id: str | None = None
     question: str = Field(min_length=1)
 
     @model_validator(mode="after")
