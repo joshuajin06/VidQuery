@@ -33,6 +33,7 @@ def embed_and_store(job_id, source_id, chunks):
     insert_chunks(source_id, chunks)
   except Error as exc:
     update_job(job_id, status=JobStatus.FAILED, error="Failed to save video/transcript to database")
+    return
   update_job(job_id, status=JobStatus.DONE)
 
 
