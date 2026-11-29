@@ -3,7 +3,12 @@ import threading
 import pytest
 
 import services.transcript as transcript_service
-from services.transcript import extract_video_id, fetch_transcript, fetch_transcript_chunks
+from services.transcript import (
+    chunk_plain_text,
+    extract_video_id,
+    fetch_transcript,
+    fetch_transcript_chunks,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -180,6 +185,64 @@ def test_chunks_preserve_start_and_end_timestamps(monkeypatch):
 
     assert chunks[0]["start"] == 5.5
     assert chunks[0]["end"] == 11.0
+
+
+# --- chunk_plain_text (pasted transcripts) ---
+
+def words(n, prefix="w"):
+    return [f"{prefix}{i}" for i in range(n)]
+
+
+def test_plain_text_empty_or_blank_returns_no_chunks():
+    assert chunk_plain_text("") == []
+    assert chunk_plain_text("   \n\t  ") == []
+
+
+def test_plain_text_short_text_is_one_chunk():
+    chunks = chunk_plain_text("just a few words here")
+
+    assert chunks == [{"text": "just a few words here", "start": 0.0, "end": 0.0}]
+
+
+def test_plain_text_exactly_one_chunk_worth_does_not_spill_over():
+    chunks = chunk_plain_text(" ".join(words(110)))
+
+    assert len(chunks) == 1
+    assert chunks[0]["text"].split() == words(110)
+
+
+def test_plain_text_splits_long_text_with_overlap():
+    w = words(200)
+
+    chunks = chunk_plain_text(" ".join(w), words_per_chunk=110, overlap_words=20)
+
+    assert [c["text"].split() for c in chunks] == [w[0:110], w[90:200]]
+    # the tail of each chunk is repeated at the head of the next
+    assert chunks[0]["text"].split()[-20:] == chunks[1]["text"].split()[:20]
+
+
+def test_plain_text_covers_every_word():
+    w = words(1000)
+
+    chunks = chunk_plain_text(" ".join(w), words_per_chunk=110, overlap_words=20)
+
+    seen = {word for c in chunks for word in c["text"].split()}
+    assert seen == set(w)
+    assert chunks[-1]["text"].split()[-1] == w[-1]
+    assert all(len(c["text"].split()) <= 110 for c in chunks)
+
+
+def test_plain_text_stores_part_index_as_start_and_end():
+    chunks = chunk_plain_text(" ".join(words(290)), words_per_chunk=110, overlap_words=20)
+
+    assert [(c["start"], c["end"]) for c in chunks] == [(0.0, 0.0), (1.0, 1.0), (2.0, 2.0)]
+    assert all(isinstance(c["start"], float) for c in chunks)
+
+
+def test_plain_text_normalizes_whitespace_and_newlines():
+    chunks = chunk_plain_text("line one\n\nline   two\tend")
+
+    assert chunks[0]["text"] == "line one line two end"
 
 
 # --- fetch caching ---
