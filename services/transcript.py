@@ -92,3 +92,18 @@ def fetch_transcript_chunks(url, window_seconds=45):
       "end": current_group[-1].start + current_group[-1].duration
     })
   return snippets
+
+
+def chunk_plain_text(text, words_per_chunk=110, overlap_words=20):
+  words = text.split()
+  chunks = []
+  step = words_per_chunk - overlap_words
+  for i, start in enumerate(range(0, max(len(words), 1), step)):
+    piece = words[start:start + words_per_chunk]
+    if not piece: 
+      break
+    chunks.append({"text": " ".join(piece), "start": float(i), "end": float(i)})
+    if start + words_per_chunk >= len(words):
+      break
+  return chunks
+
