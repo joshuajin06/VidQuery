@@ -57,7 +57,7 @@ async function startIndexingFor(source) {
     else {
       const res = await startIndexText(source.transcript)
       activeChatSource = { doc_id: res.doc_id };
-      jobId = res.jobId;
+      jobId = res.job_id;
     }
     const res = await pollUntilIndexed(jobId, myToken);
   } 
