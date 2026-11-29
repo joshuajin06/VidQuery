@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from services.jobs import JobStatus
 
@@ -15,9 +15,21 @@ class IndexRequest(BaseModel):
     url: str
 
 
+class IndexTextResponse(BaseModel):
+    job_id: str
+    doc_id: str
+
+
 class QueryRequest(BaseModel):
     url: str
+    doc_id: str
     question: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def one_source(self):
+        if (self.url is None) == (self.doc_id is None):
+            raise ValueError("Provide exactly one of url or doc_id")
+        return self
 
 
 class RetrievedChunk(BaseModel):

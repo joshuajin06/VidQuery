@@ -194,7 +194,7 @@ def test_search_runs_parameterized_cosine_distance_query(monkeypatch):
 
     assert len(conn.executed) == 1
     sql, params = conn.executed[0]
-    assert "embedding <=> %s AS distance" in sql
+    assert "embedding <=> %s::vector AS distance" in sql
     assert "FROM transcript_chunks" in sql
     assert "WHERE video_id = %s" in sql
     assert "ORDER BY distance" in sql
