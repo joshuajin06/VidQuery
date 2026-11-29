@@ -95,6 +95,22 @@ async function startIndex(url) {
   return data.job_id
 }
 
+async function startIndexText(transcript) {
+  const response = await fetch(`${API_BASE}/index/text`, {
+    method: "POST",
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ transcript })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok) {
+    throw new Error(data.detail || "something went wrong")
+  }
+
+  return data;
+}
+
 // pollIndexJob(jobId)
 // - GETs /index/{jobId}
 // - resolves to the parsed JSON body: { status, progress_current,
@@ -114,11 +130,11 @@ async function pollIndexJob(jobId) {
 // askQuestion(url, question)
 // - POSTs { url, question } to /chat
 // - resolves to the parsed JSON body: { answer, citations }
-async function askQuestion(url, question) {
+async function askQuestion(source, question) {
   const response = await fetch(`${API_BASE}/chat`, {
     method: "POST",
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ url, question })
+    body: JSON.stringify({ ...source, question })
   });
 
   const data = await response.json();

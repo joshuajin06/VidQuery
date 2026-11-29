@@ -36,17 +36,29 @@ const INDEX_STATUS_MESSAGES = {
 //   pollUntilIndexed(jobId, myToken). Must catch its own errors internally
 //   -- this runs "fire and forget" from handleSubmit/loadExample, so an
 //   indexing failure must NOT interrupt or reject the summarize flow.
-async function startIndexingFor(url) {
+
+let activeChatSource = null;
+let exampleTranscript = null;
+
+async function startIndexingFor(source) {
   resetChatThread();
   disableChatInput();
   hideChatIndexStatus();
   showChatSection();
-  activeChatUrl = url;
 
   const myToken = ++indexToken;
-  const jobId = await startIndex(url);
 
+  let jobId;
   try {
+    if (source.url) {
+      activeChatSource = { url: source.url };
+      jobId = await startIndex(source.url);
+    }
+    else {
+      const res = await startIndexText(source.transcript)
+      activeChatSource = { doc_id: res.doc_id };
+      jobId = res.jobId;
+    }
     const res = await pollUntilIndexed(jobId, myToken);
   } 
   catch(err) {
@@ -112,7 +124,7 @@ async function pollUntilIndexed(jobId, myToken) {
 //   On failure, remove the turn, put the question back in the input so it
 //   can be retried, and showError(err.message).
 async function handleChatSend() {
-  if (activeChatUrl == null || chatQuestionInput.disabled) {
+  if (activeChatSource == null || chatQuestionInput.disabled) {
     showError("This video isn't indexed for chat yet.");
     return;
   }
@@ -126,11 +138,11 @@ async function handleChatSend() {
   chatSendBtn.disabled = true;
   chatQuestionInput.value = "";
   const turn = appendUserMessage(question);
-  const chatUrl = activeChatUrl;
+  const chatSource = activeChatSource;
 
   try {
-    const {answer, citations} = await askQuestion(chatUrl, question);
-    appendAnswer(turn, answer, citations, chatUrl);
+    const {answer, citations} = await askQuestion(chatSource, question);
+    appendAnswer(turn, answer, citations, chatSource.url ?? null);
   }
   catch(err) {
     removeTurn(turn);
@@ -161,7 +173,7 @@ async function handleSubmit() {
 
   try {
     const jobId = await startSummarize(url);
-    startIndexingFor(url);
+    startIndexingFor({ url });
     await pollUntilDone(jobId);
   } catch (err) {
     showError(err.message);
@@ -181,7 +193,10 @@ async function handleTextSubmit() {
   // A manually pasted transcript has no URL to key the vector store by,
   // so chat can't work for it -- hide any leftover chat session from a
   // previously loaded URL/example so it doesn't point at the wrong video.
-  hideChatSection();
+  if (transcript !== exampleTranscript) {
+    exampleTranscript = null;
+    startIndexingFor({ transcript });
+  }
 
   clearError();
   showLoading();
@@ -245,13 +260,14 @@ document.addEventListener("click", (e) => {
 function loadExample(example) {
   showTextMode();
   transcriptInput.value = example.transcript;
+  exampleTranscript = example.transcript;
   clearError();
   closeExamplesMenu();
   transcriptInput.focus();
   // Examples carry a real sourceUrl even though they're loaded as pasted
   // text, so chat can still work for them -- start indexing immediately,
   // giving it maximum head start before the user even hits Summarize.
-  startIndexingFor(example.sourceUrl);
+  startIndexingFor({ url: example.sourceUrl });
 }
 
 function renderExamplesMenu() {

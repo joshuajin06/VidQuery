@@ -256,6 +256,15 @@ function appendAnswer(turn, answer, citations, videoUrl) {
   turn.querySelector(".chat-thinking")?.remove();
   citations = citations || [];
 
+  if (!videoUrl) {
+    const answerEl = document.createElement("div");
+    answerEl.className = "chat-answer";
+    renderMarkdown(answerEl, answer);
+    turn.appendChild(answerEl);
+    chatThread.scrollTop = chatThread.scrollHeight;
+    return;
+  }
+
   let linked = 0;
   const linkTimestamp = (stamp) => {
     const seconds = parseTimestamp(stamp);
