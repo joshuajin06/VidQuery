@@ -14,19 +14,22 @@ GENERATION_PROMPT = (
 NO_CONTEXT_ANSWER = "I don't have any indexed transcript content to answer that from."
 
 
+def _label(c, timestamped):
+  return f"[{_format_timestamp(c['start'])}]" if timestamped else f"Part {int(c['start'] + 1)}"
+
 def _format_timestamp(seconds):
   minutes, secs = divmod(int(seconds), 60)
   return f"{minutes:02d}:{secs:02d}"
 
 
-def _format_chunks(chunks):
+def _format_chunks(chunks, timestamped):
   return "\n\n".join(
-    f"[{_format_timestamp(c['start'])}] {c['text']}" for c in chunks
+    f"{_label(c, timestamped)} {c['text']}" for c in chunks
   )
 
 
-def answer_question(question, chunks):
+def answer_question(question, chunks, timestamped):
   if not chunks:
     return NO_CONTEXT_ANSWER
-  user_content = f"Transcript Contents:\n{_format_chunks(chunks)}\n\nQuestion: {question}"
+  user_content = f"Transcript Contents:\n{_format_chunks(chunks, timestamped)}\n\nQuestion: {question}"
   return _complete(GENERATION_PROMPT, user_content)
